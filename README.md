@@ -1,394 +1,166 @@
- NeuralPath — Automated Skill Gap Analysis & Adaptive Upskilling Platform
-# 🏢 CityVoice — Real-Time Civic Portal
+# Neo — Multi-Workspace Hybrid RAG & Enterprise Investigation Platform
 
-[![React v19](https://img.shields.io/badge/React-19.0-blue.svg?logo=react&logoColor=white)](https://react.dev/)
-[![Node.js v20](https://img.shields.io/badge/Node.js-v20-green.svg?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248.svg?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
-[![Supabase](https://img.shields.io/badge/Supabase-ObjectStorage-3ECF8E.svg?logo=supabase&logoColor=white)](https://supabase.com/)
-[![Gemini](https://img.shields.io/badge/Gemini-2.5--Flash-8E75C2.svg?logo=google&logoColor=white)](https://deepmind.google/technologies/gemini/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+**Neo** is a full-stack MERN + Hybrid RAG + Read-Only SQL/Log investigation platform built for high-precision, auditable enterprise Q&A. Every factual claim is backed by clickable, deterministically verified cross-source citations (`[DOC]`, `[SQL]`, `[LOG]`, `[EMAIL]`, `[SLACK]`) and audited at the claim level.
 
-NeuralPath is an enterprise-ready B2B SaaS platform designed to automate trainee , competency auditing, and personalized technical upskilling. By leveraging AI-driven resume parsing, dynamic role benchmarking, and adaptive roadmap construction, the platform bridges the gap between hiring skills and team readiness.
+It ships with two complementary modes:
+- **Domain-Adapted Flagship Workspace (`MWI Enterprise Investigation`):** Pre-tuned for Media Wave Interactive (`mwi_dataset/`) across 30+ documents, 200 emails + attachments, 650 Slack messages, 48,000 log/CSV lines, and an 11-table relational SQLite database.
+- **Custom RAG Workspaces (`+ New Project`):** Isolated workspaces where users upload `.pdf`, `.docx`, `.md`, `.txt`, `.log`, `.json`, and `.csv` files—automatically chunked, embedded into MongoDB Atlas, and inspected for dynamic SQL querying.
 
 ---
 
-## 🌟 Features
+## Key Capabilities
 
-### Core Functionality
-*   **AI-Driven Skill Gap Analysis**: Automatically parses PDF candidate resumes using **Gemini 2.5 Flash** to score individual technical skills on a scale of 0 to 10.
-*   **Dynamic Role Benchmarking**: Admin capability to define role competency score targets and map educational resources to targeted technologies.
-*   **Adaptive Learning Pathways**: Generates chronologically ordered upskilling roadmaps addressing identified technical gaps with curated video study resources.
-*   **Cohort Dashboard**: Unified telemetry for engineering managers to inspect cohort preparedness, individual match percentages, and study velocity tracking graphs.
-*   **Telemetry & Analytics**: Trainees log hours studied, tracking progress velocity via interactive **Recharts** area graphs.
+1. **Hybrid Retrieval + Second-Stage LLM Reranking (`hybridSearch.js`, `reranker.js`)**
+   - Combines **MongoDB Atlas `$vectorSearch`** (with automatic in-process exact cosine similarity fallback for local MongoDB) and **SQLite FTS5 / MongoDB `$text` + exact `entity_ids` matching**.
+   - Fuses top-20 vector and keyword hits via **Reciprocal Rank Fusion (`RRF_K = 60`)** + exact-ID boost (`+0.02`) + Indian-comma number normalization (`8,00,000` ↔ `800000`).
+   - Re-scores top-20 RRF candidates using `LLM_FAST_MODEL` (8s timeout + automatic RRF fallback) and records rank promotions in the trace.
 
-### User Management
-*   **JWT Authentication**: Secure authentication pipeline featuring token generation and `bcrypt` password hashing.
-*   **Role-Based Access Control (RBAC)**: Secure separation between **Administrators** (who manage benchmarks, talent tracking, and assets) and **Trainees** (who upload resumes and complete study pathways).
-*   **Route Protection Middleware**: Guards critical backend routes and conditionally renders client routes based on user authentication status and role.
+2. **Adaptive Fast-Path vs. Deep-Investigation Router (`agentLoop.js`, `preflight.js`, `rewriter.js`)**
+   - `<1ms` regex preflight pre-fetches explicit entities (`EMP-`, `CR-`, `AG-`, `INC-`, `EM-`, `SL-`, IPv4) in parallel with query rewriting (coreference resolution, glossary expansion, IST → UTC normalization).
+   - Simple single-hop lookups route down a **1-hop Fast Path**; multi-hop, aggregation, comparison, and audit questions enter an iterative tool loop (`MAX_ITERATIONS = 6`).
 
-### Technical Features
-*   **Responsive UI/UX**: Visually optimized interfaces styled with **Tailwind CSS v4** and micro-interactions built using **Framer Motion**.
-*   **Secure Object Storage**: Pipelines PDF resume files straight to a private/public **Supabase Storage** bucket using streaming Multer buffers.
-*   **API Resilience & Fallbacks**: Features custom fetch wrappers with abort timers to handle Gemini API rate limits, with a localized offline regex-based parser backup.
+3. **Read-Only Structured SQL & Log Tools (`sqlTool.js`, `logTool.js`, `bundleTools.js`, `projectSqlTool.js`)**
+   - Read-only SQLite sandbox (`PRAGMA query_only = ON`, `SELECT`/`WITH` validation, `LIMIT + 1` pagination, `12,000`-char budget) over `mwi_enterprise.db` with `analytics_logs.db` attached as `logs.*`.
+   - For custom projects, uploaded `.csv` files are persisted in MongoDB and hydrated on demand into per-project SQLite tables with dynamic `PRAGMA table_info`, sample rows, and distinct-value schema inspection.
 
----
+4. **Dual-Layer Verification (`verifier.js`, `groundingPrompt.js`)**
+   - **Deterministic Verifier (`<10ms`):** Audits 100% of citation tags against `turnEvidenceCorpus`, verifies entity IDs/IPs, checks numbers, scans hedge phrases, and triggers 1 targeted repair pass if a citation tag is fabricated.
+   - **Semantic Claim Auditor (NLI):** Verifies factual entailment per claim against turn evidence and surfaces `✓ / ✗` claim breakdowns in the UI.
 
-## 🚀 Tech Stack
-
-### Frontend
-*   **React 19** - UI Framework
-*   **Vite** - Dev server and bundler
-*   **Tailwind CSS v4** - Styling framework
-*   **Motion (Framer Motion)** - Page transitions and micro-animations
-*   **Recharts** - Dynamic data visualization charts
-*   **Lucide React** - Icon library
-
-### Backend
-*   **Node.js** - JavaScript runtime environment
-*   **Express.js** - Server framework
-*   **MongoDB & Mongoose ODM** - Data storage and schema modeling
-*   **Multer & PDF-Parse** - Document upload stream handling and text parsing
-*   **JWT & Bcrypt** - Safe credentials storage and token authorization
-*   **Google Gemini API** - LLM evaluation and gap analysis integration
-*   **Supabase Client** - Storage SDK integration
-CityVoice is a production-ready, real-time citizen-to-municipality reporting and tracking platform. Residents can report municipal issues (e.g., sanitation, street lighting, water leakage) and coordinate directly with verified city departments to track resolution progress step-by-step.
+5. **Interactive Investigation Studio (`client/src/`)**
+   - Dark-mode React + Tailwind v4 UI with live SSE streaming, abort, and one-click **Retry** on errors.
+   - **Evidence Map (`Graph` & `Silo Flow` views):** Visualizes cross-source evidence links and clickable **Key Entities** for follow-up investigations.
+   - **Citation Drawer:** Displays source Markdown tables, formatted prose, and `<mark>` term highlighting with auto-scroll.
+   - **Project Switcher & File Manager:** Create isolated workspaces, upload/delete files (`sha256` deduplication), and enforce upload-before-query on empty custom projects.
 
 ---
 
-## 📐 System Architecture & Workflow
+## System Architecture
 
-NeuralPath decouples client-side telemetry dashboards, core REST endpoints, persistent storage layers, and LLM evaluation APIs.
-## 🛠️ Architecture & System Design
-
+```mermaid
 flowchart TD
+    UI["React + Vite + Tailwind UI<br/>(Sidebar, ChatWindow, EvidenceMap, CitationDrawer, ProjectFilesModal)"]
+    API["Express API + SSE Stream<br/>(/api/chat, /api/projects, /api/conversations, /api/evidence)"]
+    ORCH["Adaptive Orchestrator<br/>(Preflight, Rewriter, Fast/Deep Router, AgentLoop, ContextPacker)"]
+    RET["Hybrid Retrieval Engine<br/>(MongoDB $vectorSearch + FTS5/$text + RRF + LLM Reranker)"]
+    TOOLS["Read-Only SQL & Log Tools<br/>(mwi_enterprise.db, analytics_logs.db, Dynamic project tables.db)"]
+    VER["Dual-Layer Verifier<br/>(Deterministic <10ms Audit + Semantic NLI Claim Check)"]
+    MONGO["MongoDB Atlas<br/>(KnowledgeChunks + Vectors, Projects, ProjectFiles, Conversations, Messages)"]
 
-    subgraph Frontend["Frontend - React"]
-        A["Admin Dashboard"]
-        B["Trainee Dashboard"]
-    end
-
-    subgraph Backend["Backend - Node.js / Express"]
-        C["REST API"]
-        D["Authentication"]
-        E["AI Evaluation"]
-        F["Learning Path Engine"]
-    end
-
-    subgraph External["External Services"]
-        G["Gemini API"]
-        H["Supabase Storage"]
-    end
-
-    subgraph Database["Database"]
-        I[("MongoDB Atlas")]
-    end
-
-    A --> C
-    B --> C
-
-    C --> D
-    C --> E
-    C --> F
-
-    E --> G
-    C --> H
-
-    C --> I
-    F --> I
-### 🔁 The Core Analysis Loop
-1.  **Ingestion & Persistence**: A trainee uploads their PDF resume. Multer streams the binary directly to **Supabase Storage**, which yields a secure, public file url.
-2.  **Plaintext Extraction**: The system extracts the raw text from the file using `pdf-parse`.
-3.  **LLM Semantic Scoring**: The server creates a custom evaluation prompt containing the target role requirement. The **Gemini 2.5 Flash API** acts as an evaluator, returning a structured JSON payload grading the candidate's proficiency.
-4.  **Upskilling Compilation**: The backend compares candidate scores against role benchmark targets. Identified gaps are reconciled against learning paths, mapping corresponding study resources stored in MongoDB.
-
----
-
-## 📋 Prerequisites
-*   Node.js (v18.0.0 or higher)
-*   MongoDB Instance (Local Community Server or Atlas Cluster)
-*   Google Gemini API Key
-*   Supabase Account (configured with a Storage bucket)
-
----
-
-## 🛠️ Installation
-
-### 1. Clone the Repository
-```bash
-git clone https://github.com/Raj0-0dev/neuralpath.git
-cd neuralpath
+    UI <-->|HTTP / SSE| API
+    API --> ORCH
+    API <--> MONGO
+    ORCH --> RET
+    ORCH --> TOOLS
+    ORCH --> VER
+    RET <--> MONGO
+    TOOLS <--> MONGO
 ```
-## ✨ Features
-
-### 2. Backend Setup
-1.  Navigate to the backend directory:
-    ```bash
-    cd backend
-    ```
-2.  Install dependencies:
-    ```bash
-    npm install
-    ```
-3.  Create a `.env` file in the `backend/` folder:
-    ```env
-    PORT=3000
-    MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/neuralpath
-    JWT_SECRET=your_jwt_secret_token_here
-    SUPABASE_URL=https://your-project-id.supabase.co
-    SUPABASE_KEY=your-supabase-api-key-here
-    SUPABASE_BUCKET_NAME=resumes
-    GEMINI_API_KEY=your-google-gemini-api-key-here
-    GEMINI_MODEL=gemini-2.5-flash
-    ```
-4.  Seed the administrator account:
-    ```bash
-    ADMIN_EMAIL=admin@neuralpath.com ADMIN_PASSWORD=SecureAdminPass123 npm run seed:admin
-    ```
-### 👤 Citizen Features
-* **Interactive Reporting**: Upload issues under specific categories (Water, Roads, Sanitation, etc.) with detailed descriptions and pictures.
-* **Community Feed**: View, upvote, and discuss neighborhood reports submitted by fellow citizens.
-* **Real-Time Timelines**: Follow issue updates (Reported ➡️ Assigned ➡️ In Progress ➡️ Resolved) as they are logged by officials.
-* **Live Comments & Discussion**: Participate in room-based chat feeds with assigned technicians on active tickets.
-* **Bulletins & Broadcasts**: Receive instant notifications for system-wide notices or local maintenance announcements.
-
-### 3. Frontend Setup
-1.  Navigate to the frontend directory:
-    ```bash
-    cd ../frontend
-    ```
-2.  Install dependencies:
-    ```bash
-    npm install
-    ```
-
-### 4. Run the Application
-Development server mode:
-
-*   **Terminal 1 (Backend)**:
-    ```bash
-    cd backend
-    ```
-    ```bash
-    npm run dev
-    ```
-*   **Terminal 2 (Frontend)**:
-    ```bash
-    cd frontend
-    ```
-    ```bash
-    npm run dev
-    ```
-The application will be available at `http://localhost:5173`.
-### 🏢 Municipal Official Features
-* **Department Filtering**: Officials only see issues belonging to their assigned departments.
-* **Status Log Management**: Claim unclaimed tickets, update ticket statuses (e.g., Under Review, In Progress), and log customized action reports.
-* **Transparency Uploads**: Upload photo evidence showing resolved maintenance repairs.
 
 ---
 
-## 📖 Usage Guide
-## 🛰️ API Directory (HTTP REST Contract)
+## Measured Evaluation Results (`eval.js`)
 
-### Getting Started (Trainees)
-1.  Register a new account or log in as a **Trainee**.
-2.  Go to the Upload page and select your target role (e.g. Full-Stack Developer).
-3.  Drag and drop your PDF resume.
-4.  Upon processing, review your skill matching percentages and learning pathways.
+Evaluated across **12 ground-truth MWI investigation cases** covering policy rules, SLAs, cross-source incidents (`INC-2026-008`, `INC-2026-020`), email attachments (`EM-0018` / `CR-512`), Indian-comma payouts (`EM-0070` / `CR-601` / `8,00,000`), SQL aggregations, cross-DB log counts (`PG_ERR_4092`), temporal `role_permissions`, `cloud_acl_audit.json`, and negative abstention checks:
 
-### Tracking Progress
-1.  Under the learning pathway page, view the modules mapped to your skill gaps.
-2.  Follow the video resource links provided for structured study.
-3.  Click "Mark Complete" to resolve the skill gap and update your readiness score.
-4.  Track study hours on your metrics dashboard to visualize learning velocity.
-### 🔐 Authentication Module
-| Method | Endpoint | Description | Auth Required |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Register a new Citizen or Official user | No |
-| `POST` | `/api/auth/login` | Authenticate credentials and return JWT | No |
-| `GET` | `/api/auth/me` | Fetch active user credentials payload | Yes (JWT) |
-
-### Administrator Control
-1.  Log in using your seeded admin credentials.
-2.  Navigate to the Talent Overview tab to audit cohort readiness scores.
-3.  Go to the Benchmarks manager to add new required skills or modify targets for target roles.
-4.  Create new resource mappings to bind tutorial videos to specific technologies.
-### 📋 Issues Module
-| Method | Endpoint | Description | Auth Required |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/issues` | Create and report a new civic issue | Yes |
-| `GET` | `/api/issues` | Retrieve all issues (supports department, priority filters) | Yes |
-| `GET` | `/api/issues/:id` | Fetch detailed issue profile including timeline logs | Yes |
-| `PUT` | `/api/issues/:id` | Update issue parameters (location, details) | Yes |
-| `PUT` | `/api/issues/:id/claim` | Assign issue to department official | Yes (Official/Admin) |
-| `PUT` | `/api/issues/:id/status` | Log status transition and write detail update | Yes (Official/Admin) |
-| `PUT` | `/api/issues/:id/resolve` | Mark issue as resolved and upload closing notes | Yes (Official/Admin) |
-
-### 💬 Comments Module
-| Method | Endpoint | Description | Auth Required |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/comments` | Post a new comment or reply to an issue thread | Yes |
-| `GET` | `/api/comments/issue/:issueId` | Fetch nested tree of comments for a specific issue | Yes |
-
----
-### 📢 Bulletins Module
-| Method | Endpoint | Description | Auth Required |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/bulletins` | Broadcast a new bulletin alert to all citizens | Yes (Admin/Official) |
-| `GET` | `/api/bulletins` | Retrieve bulletins list | Yes |
-
-## 🏗️ Project Structure
-
-```text
-neuralpath/
-├── backend/
-│   ├── controllers/      # Express controllers (auth, admin, resumes, gaps)
-│   ├── data/             # Seeding scripts (seedVideos.js, seedAdmin.js)
-│   ├── middleware/       # JWT verification & Multer config
-│   ├── models/           # Mongoose Schemas (User, Role, SkillVideo, Resume)
-│   ├── routes/           # REST endpoints
-│   ├── services/         # Integrations (aiService, supabaseService, pdfService)
-│   ├── app.js            # Express config
-│   └── server.js         # Entry point
-│
-└── frontend/
-    ├── src/
-    │   ├── components/   # Reusable layouts, buttons, and routing gates
-    │   ├── context/      # Context API (Theme, Authentication)
-    │   ├── pages/        # Dashboard, Login, Admin views
-    │   ├── App.jsx       # Root router
-    │   └── main.jsx      # Vite entry point
-```
-### 🏢 Departments Module
-| Method | Endpoint | Description | Auth Required |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/departments/public-stats` | Public aggregated statistics of resolved/active issues | No |
+| Metric | Score |
+| :--- | :--- |
+| **Retrieval Recall** | **11 / 12 (91.7%)** |
+| **Citation & Faithfulness Accuracy** | **12 / 12 (100.0%)** |
+| **Grounding Tier (`HIGH 100`)** | **12 / 12** |
 
 ---
 
-## 🔒 Security Features
-*   **Password Hashing**: Salts and hashes user passwords using `bcrypt` before storing them in MongoDB.
-*   **Protected Endpoints**: Secures sensitive endpoints using Express authorization middleware checking bearer JSON Web Tokens.
-*   **Bucket Privacy Controls**: Implements restricted write and public read access on Supabase storage nodes.
-*   **Timeout Safeguards**: Gemini and Supabase requests auto-terminate after 30 seconds to prevent thread starvation.
+## Tech Stack
 
----
-## 🔌 WebSocket (Socket.io) Communication Map
-
-## 🤝 API Endpoints
-CityVoice leverages full-duplex WebSockets for instant data synchronization. Below is the active event schema:
-
-### Authentication
-| Method | Endpoint | Description | Auth Required |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/auth/register` | Register user profile and credentials | No |
-| `POST` | `/auth/login` | Authenticate user credentials and return JWT | No |
-| `GET` | `/auth/me` | Retrieve active user profile data | Yes (JWT) |
-### Room Channels
-* **Issue Rooms**: `join-issue` (inbound) and `leave-issue` (inbound) bind client sockets to a specific `issueId` room channel to isolate ticket chat streams.
-
-### Resume & Assessment
-| Method | Endpoint | Description | Auth Required |
-### Event Emitters & Listeners
-| Event Name | Type | Payload | Trigger / Action |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/resumes/upload` | Ingest PDF resume, parse text, and run analysis | Yes (Trainee) |
-| `GET` | `/gap-analysis/my-profile` | Fetch match percentage and core competency gaps | Yes (Trainee) |
-| `GET` | `/learning-path` | Retrieve custom learning modules and progress | Yes (Trainee) |
-| `POST` | `/learning-path/complete` | Mark a learning pathway module as completed | Yes (Trainee) |
-| `'new-bulletin'` | Broadcast | `Bulletin Object` | Fired when an official publishes an announcement; pushes unread count badge. |
-| `'new-comment'` | Room Emit | `Comment Object` | Fired when a comment is created; auto-refreshes comment thread inside open ticket drawer. |
-| `'issue-updated'` | Broadcast | `{ issueId, status, action }` | Fired on claim/status transitions; live-updates dashboard lists and timelines. |
-
-### Administration
-| Method | Endpoint | Description | Auth Required |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/admin/employees` | Retrieve lists of trainees and readiness metrics | Yes (Admin) |
-| `POST` | `/admin/roles` | Create new target role benchmarking criteria | Yes (Admin) |
-| `POST` | `/admin/resources` | Add learning video resources mapped to skills | Yes (Admin) |
----
-
-## 🐛 Known Issues & Limitations
-*   Resume parsing is optimized for single-column technical formatting.
-*   Gemini API performance is bound by network latency and model availability.
-*   Learning pathways map single videos per skill gap rather than comprehensive playlists.
-## ⚙️ Configuration & Environment Variables
-
----
-Create a `.env` file in the `backend/` directory with these parameters:
-
-## 🔮 Future Enhancements
-*   Adding voice-guided skill assessments using conversational LLMs.
-*   Integrating auto-generated progress certifications.
-*   Expanding resource mappings to include textbooks and documentation links.
-| Variable | Description | Default Value | Production Example |
-| :--- | :--- | :--- | :--- |
-| `PORT` | Local server port binding | `3000` | `10000` |
-| `MONGODB_URI` | MongoDB Connection URI string | `mongodb://localhost:27017/cityvoice` | `mongodb+srv://...` |
-| `JWT_SECRET` | Secret key used for signing web tokens | `your_secret_key` | `3829fba98...` |
+- **Frontend:** React 19, Vite 6, Tailwind CSS v4, `react-markdown`, `remark-gfm`, `lucide-react`
+- **Backend:** Node.js ESM, Express, Mongoose (MongoDB / Atlas Vector Search), `better-sqlite3`, `@google/genai`, `pdfjs-dist`, `mammoth`, `csv-parse`, `zod`, `helmet`, `express-rate-limit`
 
 ---
 
-## 🖼️ Project Preview
-## 🚀 Local Quickstart
+## Local Setup & Running
 
-### 🏠 Trainee Dashboard & Skill Matching
-![Trainee Dashboard](docs/screenshots/trainee-dashboar.png)
 ### 1. Prerequisites
-Make sure you have [Node.js](https://nodejs.org/) and [MongoDB](https://www.mongodb.com/) installed and running locally.
+- Node.js v20+ / v22 LTS
+- MongoDB (local instance or MongoDB Atlas free **M0** cluster)
+- Google Gemini API key (`GEMINI_API_KEY`)
+- `mwi_dataset/` placed at the repository root
 
-### 📊 Adaptive Upskilling Learning Pathway
-![Adaptive Pathway](docs/screenshots/learning-pathway.png)
-### 2. Backend Setup
-1. Open a terminal and navigate to the backend folder:
-   ```bash
-   cd backend
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Run the development server (auto-seeds categories, departments, and test users if MongoDB collections are empty):
-   ```bash
-   npm run dev
-   ```
+### 2. Install Dependencies
+```bash
+cd server && npm install
+cd ../client && npm install
+```
 
-### 🏢 Administrator Talent Overview & Role Benchmarks
-![Admin Cohort View](docs/screenshots/admin-dashboard.png)
-### 3. Frontend Setup
-1. Open a new terminal and navigate to the frontend folder:
-   ```bash
-   cd ../frontend
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the Vite React development server:
-   ```bash
-   npm run dev
-   ```
-4. Open your browser and navigate to `http://localhost:5173`.
+### 3. Configure Environment
+Copy `server/.env.example` to `server/.env`:
+```env
+PORT=5000
+NODE_ENV=development
+CLIENT_ORIGIN=http://localhost:5173
+MONGODB_URI=mongodb://127.0.0.1:27017/mwi_rag
+GEMINI_API_KEY=your_gemini_api_key_here
+LLM_FAST_MODEL=gemini-2.5-flash
+LLM_REASONING_MODEL=gemini-2.5-flash
+EMBEDDING_MODEL=gemini-embedding-001
+DATASET_DIR=../mwi_dataset
+DATA_STORE_DIR=../data_store
+```
+
+### 4. Ingest Dataset into MongoDB & Build Local Log Index
+```bash
+cd server
+npm run ingest
+```
+
+### 5. Start Development Servers
+Terminal 1 (API on `:5000`):
+```bash
+cd server
+npm run dev
+```
+
+Terminal 2 (UI on `:5173`):
+```bash
+cd client
+npm run dev
+```
+
+Open `http://localhost:5173`.
 
 ---
+
+## Deploying Free on Render + MongoDB Atlas
+
+Neo is configured for single-service production deployment (`NODE_ENV=production` serves `client/dist/` directly from Express with `trust proxy` and `X-Accel-Buffering: no` for SSE).
+
+1. **MongoDB Atlas M0 (Free):**
+   - Set `MONGODB_URI` to your Atlas connection string and allow `0.0.0.0/0` in Network Access.
+   - Run `cd server && npm run ingest` once from your machine to populate `knowledgechunks`.
+   - Create a Vector Search Index named **`vector_index`** on `knowledgechunks`:
+     ```json
+     {
+       "fields": [
+         { "type": "vector", "path": "vector", "numDimensions": 3072, "similarity": "cosine" },
+         { "type": "filter", "path": "projectId" },
+         { "type": "filter", "path": "source_type" },
+         { "type": "filter", "path": "timestamp_utc" }
+       ]
+     }
+     ```
+2. **Render Web Service (Free Tier):**
+   - **Build Command:** `cd client && npm install && npm run build && cd ../server && npm install`
+   - **Start Command:** `cd server && npm start`
+   - **Environment Variables:** `NODE_ENV=production`, `MONGODB_URI`, `GEMINI_API_KEY`, `LLM_FAST_MODEL`, `LLM_REASONING_MODEL`, `EMBEDDING_MODEL`, `DATASET_DIR=../mwi_dataset`, `DATA_STORE_DIR=../data_store`
+   - On startup, Express automatically builds `analytics_logs.db` from `mwi_dataset/` (`<1s`, zero API calls) if it is not yet present on disk.
+
 ---
 
-## 👥 Contributors
-*   **Harsh Rajput** ([Raj0-0dev](https://github.com/Raj0-0dev))
-*   **Harshit Maurya** ([harshitmaury-wq](https://github.com/harshitmaury-wq))
-*   **Himanshu Ranjan** ([HimanshTheCoder](https://github.com/HimanshTheCoder))
-## 📸 Screenshots
+## API Reference
 
----
-*Place your screenshots in a `docs/screenshots/` folder to display them in this layout:*
-
-### 🏠 Landing Page & Connected Departments
-![Landing Page](docs/screenshots/landing-page.png)
-
-## 📄 License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-### 👤 Citizen Dashboard & Community Feed
-![Citizen Dashboard](docs/screenshots/citizen-dashboard.png)
-
-Built with ❤️ by Harsh Rajput, Harshit Maurya & Himanshu Ranjan
-### 🏢 Municipal Department Portal
-![Official Portal](docs/screenshots/official-dashboard.png)
+- `GET /api/health` — MongoDB & SQLite readiness check
+- `POST /api/chat` — SSE stream (`meta`, `status`, `token`, `done`, `error`) scoped by `projectId` with `AbortController`
+- `GET /api/conversations?projectId=...` & `GET/DELETE /api/conversations/:id` — Project-scoped conversation history
+- `GET/POST /api/projects` & `DELETE /api/projects/:projectId` — Multi-project workspace management
+- `GET/POST /api/projects/:projectId/files` & `DELETE /api/projects/:projectId/files/:fileId` — Incremental upload & file management
+- `GET /api/evidence?type=...&ref=...` — Evidence drill-down (`DOC`, `EMAIL`, `SLACK`, `SQL`, `LOG`)
