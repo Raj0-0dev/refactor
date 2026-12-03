@@ -164,3 +164,32 @@ Neo is configured for single-service production deployment (`NODE_ENV=production
 - `GET/POST /api/projects` & `DELETE /api/projects/:projectId` — Multi-project workspace management
 - `GET/POST /api/projects/:projectId/files` & `DELETE /api/projects/:projectId/files/:fileId` — Incremental upload & file management
 - `GET /api/evidence?type=...&ref=...` — Evidence drill-down (`DOC`, `EMAIL`, `SLACK`, `SQL`, `LOG`)
+
+---
+
+## Known Issues & Limitations
+
+- **Supported File Formats & Payload Cap:** Custom workspace uploads support `.pdf`, `.docx`, `.md`, `.txt`, `.log`, `.json`, and `.csv` (up to `10` files per batch and a `25 MB` JSON payload limit).
+- **Selectable PDF Text Only:** PDF parsing extracts embedded text layers via `pdfjs-dist`; scanned image-only PDFs without a text layer are not OCR-parsed yet.
+- **Ephemeral Container Restarts:** On stateless hosts without persistent local disks, `analytics_logs.db` is rebuilt from `mwi_dataset/` on startup and uploaded CSV SQLite tables are re-hydrated on demand from MongoDB.
+
+---
+
+## Future Enhancements
+
+- **Authentication & RBAC:** JWT/session authentication scoping workspaces, chat history, and enterprise SQL/log access by user role.
+- **OCR & Multimodal PDF Ingestion:** OCR/vision extraction for scanned PDFs, receipts, and embedded charts.
+- **Embedding & Query Caching:** LRU/Redis caching for frequent query embeddings and hybrid search results to reduce latency and API quota usage.
+- **Automated CI Regression Suite:** Unified `node --test` / Vitest + Playwright E2E tests with deterministic LLM stubs.
+
+---
+
+## Team
+
+- **Harsh Rajput** — Lead Full Stack & AI Developer ([Raj0-0dev](https://github.com/Raj0-0dev))
+
+---
+
+## License
+
+This project is licensed under the **MIT License**.
