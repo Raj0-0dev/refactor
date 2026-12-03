@@ -130,13 +130,13 @@ Open `http://localhost:5173`.
 
 ---
 
-## Deploying Free on Render + MongoDB Atlas
+## Production Deployment
 
 Neo is configured for single-service production deployment (`NODE_ENV=production` serves `client/dist/` directly from Express with `trust proxy` and `X-Accel-Buffering: no` for SSE).
 
-1. **MongoDB Atlas M0 (Free):**
-   - Set `MONGODB_URI` to your Atlas connection string and allow `0.0.0.0/0` in Network Access.
-   - Run `cd server && npm run ingest` once from your machine to populate `knowledgechunks`.
+1. **MongoDB Atlas Vector Search:**
+   - Set `MONGODB_URI` to your MongoDB Atlas connection string.
+   - Run `cd server && npm run ingest` once to populate `knowledgechunks`.
    - Create a Vector Search Index named **`vector_index`** on `knowledgechunks`:
      ```json
      {
@@ -148,11 +148,11 @@ Neo is configured for single-service production deployment (`NODE_ENV=production
        ]
      }
      ```
-2. **Render Web Service (Free Tier):**
+2. **Application Server:**
    - **Build Command:** `cd client && npm install && npm run build && cd ../server && npm install`
    - **Start Command:** `cd server && npm start`
    - **Environment Variables:** `NODE_ENV=production`, `MONGODB_URI`, `GEMINI_API_KEY`, `LLM_FAST_MODEL`, `LLM_REASONING_MODEL`, `EMBEDDING_MODEL`, `DATASET_DIR=../mwi_dataset`, `DATA_STORE_DIR=../data_store`
-   - On startup, Express automatically builds `analytics_logs.db` from `mwi_dataset/` (`<1s`, zero API calls) if it is not yet present on disk.
+   - On startup, Express automatically builds `analytics_logs.db` from `mwi_dataset/` if not yet present on disk.
 
 ---
 
